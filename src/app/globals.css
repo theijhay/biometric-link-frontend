@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand — deep, trustworthy blues (banking) */
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe7fe;
+  --color-brand-200: #bfd3fc;
+  --color-brand-500: #2e62e8;
+  --color-brand-600: #1b4dd8;
+  --color-brand-700: #163fb2;
+  --color-brand-800: #133689;
+
+  /* Navy — hero / dark surfaces */
+  --color-navy-800: #12274a;
+  --color-navy-900: #0a1a33;
+  --color-navy-950: #060f1f;
+
+  /* Neutrals */
+  --color-ink: #0f1c33;
+  --color-muted: #56677f;
+  --color-line: #e3e9f2;
+  --color-surface: #f6f8fb;
+
+  /* Semantic */
+  --color-success-50: #ecfdf5;
+  --color-success-600: #0e9f6e;
+  --color-success-700: #0b7d57;
+  --color-danger-50: #fef2f2;
+  --color-danger-600: #dc2626;
+  --color-warn-50: #fffbeb;
+  --color-warn-700: #b45309;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --shadow-card: 0 1px 2px rgb(10 26 51 / 0.06), 0 8px 24px -12px rgb(10 26 51 / 0.12);
+  --shadow-pop: 0 2px 4px rgb(10 26 51 / 0.08), 0 16px 40px -16px rgb(10 26 51 / 0.25);
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Amounts and credentials read better tabular */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--color-brand-100);
+}
