@@ -2,12 +2,21 @@ import type {
   AuthorizeResponse,
   CaptureResponse,
   DeviceCreateResponse,
+  DeviceListItem,
+  DeviceMeResponse,
+  DevicePairResponse,
   EnrollStartResponse,
   IdentifyFramesResponse,
+  LinkCardResponse,
   LinkProviderResponse,
   MerchantCreateResponse,
+  MerchantMeResponse,
+  MerchantTransactionItem,
+  PairingCodeResponse,
   PosDeviceConfig,
   ProviderAccountResponse,
+  RecoverCompleteResponse,
+  RecoverStartResponse,
   SessionStatusResponse,
   VerifyOtpResponse,
 } from "./types";
@@ -75,6 +84,8 @@ export const api = {
     phone_number: string;
     full_name: string;
     merchant_id: string;
+    /** Enroll & Pay: the pending sale becomes the card-link charge. */
+    amount_kobo?: number;
   }) {
     return request<EnrollStartResponse>("/enroll/start", { method: "POST", json: input });
   },
@@ -83,6 +94,13 @@ export const api = {
     return request<VerifyOtpResponse>("/enroll/verify-otp", {
       method: "POST",
       json: { session_id: sessionId, otp },
+    });
+  },
+
+  setPin(sessionId: string, pin: string) {
+    return request<{ session_id: string; status: string }>("/enroll/set-pin", {
+      method: "POST",
+      json: { session_id: sessionId, pin },
     });
   },
 
@@ -104,18 +122,24 @@ export const api = {
     return request<SessionStatusResponse>(`/enroll/${sessionId}`);
   },
 
-  /** Dev/mock only: stands in for the provider's card-save webhook. */
-  simulateCardLink(sessionId: string) {
-    return request<{ status: string }>("/webhooks/dev/simulate", {
+  /* ----- Merchant onboarding ----- */
+
+  registerMerchant(input: { business_name: string; email: string; webhook_url?: string }) {
+    return request<MerchantCreateResponse>("/merchants", { method: "POST", json: input });
+  },
+
+  recoverStart(email: string) {
+    return request<RecoverStartResponse>("/merchants/recover/start", {
       method: "POST",
-      json: { session_id: sessionId },
+      json: { email },
     });
   },
 
-  /* ----- Merchant onboarding ----- */
-
-  registerMerchant(input: { business_name: string; webhook_url?: string }) {
-    return request<MerchantCreateResponse>("/merchants", { method: "POST", json: input });
+  recoverComplete(email: string, code: string) {
+    return request<RecoverCompleteResponse>("/merchants/recover/complete", {
+      method: "POST",
+      json: { email, code },
+    });
   },
 
   setProviderAccount(
@@ -138,7 +162,49 @@ export const api = {
     });
   },
 
+  /* ----- Merchant dashboard ----- */
+
+  merchantMe(apiKey: string) {
+    return request<MerchantMeResponse>("/merchants/me", { headers: { "X-API-Key": apiKey } });
+  },
+
+  listDevices(merchantId: string, apiKey: string) {
+    return request<DeviceListItem[]>(`/merchants/${merchantId}/devices`, {
+      headers: { "X-API-Key": apiKey },
+    });
+  },
+
+  listMerchantTransactions(merchantId: string, apiKey: string, limit = 25) {
+    return request<MerchantTransactionItem[]>(
+      `/merchants/${merchantId}/transactions?limit=${limit}`,
+      { headers: { "X-API-Key": apiKey } },
+    );
+  },
+
+  listProviderAccounts(merchantId: string, apiKey: string) {
+    return request<ProviderAccountResponse[]>(`/merchants/${merchantId}/provider-accounts`, {
+      headers: { "X-API-Key": apiKey },
+    });
+  },
+
+  regeneratePairingCode(merchantId: string, deviceId: string, apiKey: string) {
+    return request<PairingCodeResponse>(
+      `/merchants/${merchantId}/devices/${deviceId}/pairing-code`,
+      { method: "POST", headers: { "X-API-Key": apiKey } },
+    );
+  },
+
   /* ----- POS / checkout ----- */
+
+  /** Exchanges a short pairing code for the terminal's real credentials. */
+  pairDevice(code: string) {
+    return request<DevicePairResponse>("/devices/pair", { method: "POST", json: { code } });
+  },
+
+  /** Validates stored device credentials and returns the terminal's identity. */
+  deviceMe(config: PosDeviceConfig) {
+    return request<DeviceMeResponse>("/devices/me", { headers: deviceHeaders(config) });
+  },
 
   identifyFrames(config: PosDeviceConfig, frames: Blob[]) {
     const formData = new FormData();
@@ -153,7 +219,7 @@ export const api = {
 
   authorize(
     config: PosDeviceConfig,
-    input: { user_id: string; amount_kobo: number; confirmation_token: string },
+    input: { user_id: string; amount_kobo: number; confirmation_token: string; pin?: string },
   ) {
     return request<AuthorizeResponse>("/checkout/authorize", {
       method: "POST",
@@ -166,4 +232,36 @@ export const api = {
       headers: deviceHeaders(config),
     });
   },
+
+  /** Recognized customer, first payment at this business: link a card once,
+   *  charging the pending sale. Poll getSession(session_id) for completion. */
+  linkCard(
+    config: PosDeviceConfig,
+    input: { user_id: string; amount_kobo: number; confirmation_token: string },
+  ) {
+    return request<LinkCardResponse>("/checkout/link-card", {
+      method: "POST",
+      json: { ...input, merchant_id: config.merchantId, device_id: config.deviceId },
+      headers: deviceHeaders(config),
+    });
+  },
+
+  pinResetStart(config: PosDeviceConfig, userId: string) {
+    return request<{ otp_sent_to: string; dev_otp?: string | null }>("/checkout/pin-reset/start", {
+      method: "POST",
+      json: { user_id: userId },
+      headers: deviceHeaders(config),
+    });
+  },
+
+  pinResetComplete(config: PosDeviceConfig, userId: string, otp: string, newPin: string) {
+    return request<{ status: string }>("/checkout/pin-reset/complete", {
+      method: "POST",
+      json: { user_id: userId, otp, new_pin: newPin },
+      headers: deviceHeaders(config),
+    });
+  },
 };
+
+/** Mirrors the backend AUTO_CONFIRM_FLOOR_KOBO — amounts below skip the PIN. */
+export const AUTO_CONFIRM_FLOOR_KOBO = 100_000;

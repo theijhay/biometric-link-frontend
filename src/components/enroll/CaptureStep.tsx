@@ -1,7 +1,7 @@
 "use client";
 
-import { Camera, ImagePlus, RefreshCw, ScanFace } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Camera, RefreshCw, ScanFace } from "lucide-react";
+import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useCamera } from "@/hooks/useCamera";
 import { Alert } from "@/components/ui/Alert";
@@ -12,7 +12,8 @@ const PROMPTS = ["Hold still…", "Blink naturally…", "Almost there…", "Capt
 /**
  * Liveness capture: streams the front camera, grabs a short burst of frames
  * while prompting the user, and uploads them for server-side liveness +
- * template extraction. Falls back to photo upload where no camera exists.
+ * template extraction. Camera only — no photo uploads, by design: an
+ * uploaded picture proves nothing about who is actually present.
  */
 export function CaptureStep({
   sessionId,
@@ -26,34 +27,15 @@ export function CaptureStep({
   const [promptIndex, setPromptIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [livenessScore, setLivenessScore] = useState<number | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     start();
   }, [start]);
 
-  async function upload(frames: Blob[]) {
-    setPhase("uploading");
-    try {
-      const res = await api.captureFace(sessionId, frames);
-      setLivenessScore(res.liveness_score);
-      setPhase("passed");
-      setTimeout(onDone, 1200);
-    } catch (err) {
-      setPhase("idle");
-      if (err instanceof ApiError && err.status === 422) {
-        setError("We couldn't confirm a live face. Find even lighting, remove obstructions, and try again.");
-      } else {
-        setError(err instanceof ApiError ? err.detail : "Upload failed. Try again.");
-      }
-    }
-  }
-
   async function runCapture() {
     setError(null);
     setPhase("capturing");
     try {
-      // Prompt cadence matches the frame burst so the user keeps a live pose
       const timer = setInterval(
         () => setPromptIndex((i) => Math.min(i + 1, PROMPTS.length - 1)),
         400,
@@ -61,20 +43,21 @@ export function CaptureStep({
       const frames = await captureFrames(4, 380);
       clearInterval(timer);
       setPromptIndex(0);
-      await upload(frames);
-    } catch {
+      setPhase("uploading");
+      const res = await api.captureFace(sessionId, frames);
+      setLivenessScore(res.liveness_score);
+      setPhase("passed");
+      setTimeout(onDone, 1200);
+    } catch (err) {
       setPhase("idle");
-      setError("Camera capture failed. Try again.");
+      if (err instanceof ApiError && err.status === 422) {
+        setError(
+          "We couldn't confirm a live face. Look straight at the camera in even lighting, remove hats/sunglasses, and try again.",
+        );
+      } else {
+        setError(err instanceof ApiError ? err.detail : "Capture failed. Try again.");
+      }
     }
-  }
-
-  function onFilesPicked(files: FileList | null) {
-    setError(null);
-    if (!files || files.length < 3) {
-      setError("Select at least 3 photos taken moments apart.");
-      return;
-    }
-    upload(Array.from(files));
   }
 
   const cameraBlocked = state === "denied" || state === "unsupported";
@@ -137,38 +120,21 @@ export function CaptureStep({
           )}
         </div>
       ) : (
-        <Alert tone="info">
-          Camera unavailable{state === "denied" ? " (permission denied)" : ""}. You can upload 3+
-          photos taken moments apart instead.
+        <Alert tone="error">
+          Enrollment needs your camera — a live scan is the whole point, so photo uploads aren't
+          accepted. {state === "denied" ? "Allow camera access in your browser and retry." : "Use a device with a camera."}
         </Alert>
       )}
 
-      {!cameraBlocked ? (
-        <Button
-          full
-          onClick={runCapture}
-          loading={phase === "capturing" || phase === "uploading"}
-          disabled={state !== "active" || phase === "passed"}
-        >
-          <Camera className="h-4 w-4" aria-hidden />
-          {phase === "uploading" ? "Verifying…" : "Scan my face"}
-        </Button>
-      ) : (
-        <>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(e) => onFilesPicked(e.target.files)}
-          />
-          <Button full onClick={() => fileInputRef.current?.click()} loading={phase === "uploading"}>
-            <ImagePlus className="h-4 w-4" aria-hidden />
-            Upload photos
-          </Button>
-        </>
-      )}
+      <Button
+        full
+        onClick={runCapture}
+        loading={phase === "capturing" || phase === "uploading"}
+        disabled={state !== "active" || phase === "passed"}
+      >
+        <Camera className="h-4 w-4" aria-hidden />
+        {phase === "uploading" ? "Verifying…" : "Scan my face"}
+      </Button>
 
       {state === "denied" && (
         <button

@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, ExternalLink, FlaskConical, Loader2 } from "lucide-react";
+import { CreditCard, ExternalLink, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { Alert } from "@/components/ui/Alert";
@@ -11,8 +11,8 @@ const POLL_MS = 2500;
 /**
  * Hands the user to the provider's hosted card page (PCI boundary — card
  * details never touch our stack) and polls the session until the provider's
- * webhook confirms the card was saved. In sandbox mode (mock provider) a
- * simulate button stands in for the hosted page.
+ * poll confirms the card was saved (the API verifies with the provider
+ * directly, so no webhook configuration is needed).
  */
 export function CardLinkStep({
   sessionId,
@@ -24,11 +24,8 @@ export function CardLinkStep({
   const [redirectUrl, setRedirectUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [waiting, setWaiting] = useState(false);
-  const [simulating, setSimulating] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const initRef = useRef(false); // StrictMode double-mounts effects in dev
-
-  const isSandbox = redirectUrl?.includes("mock.provider.local") ?? false;
 
   const initLink = useCallback(() => {
     setError(null);
@@ -70,19 +67,6 @@ export function CardLinkStep({
     }, POLL_MS);
   }, [sessionId, onDone]);
 
-  async function simulate() {
-    setSimulating(true);
-    setError(null);
-    try {
-      await api.simulateCardLink(sessionId);
-      startPolling();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Simulation failed.");
-    } finally {
-      setSimulating(false);
-    }
-  }
-
   function openHostedPage() {
     if (!redirectUrl) return;
     window.open(redirectUrl, "_blank", "noopener");
@@ -121,25 +105,10 @@ export function CardLinkStep({
       )}
 
       {redirectUrl && !waiting && (
-        <>
-          {isSandbox ? (
-            <>
-              <Alert tone="info">
-                <span className="font-medium">Sandbox:</span> no real provider page in this
-                environment. Simulate the confirmation your bank page would send.
-              </Alert>
-              <Button full onClick={simulate} loading={simulating}>
-                <FlaskConical className="h-4 w-4" aria-hidden />
-                Simulate card confirmation
-              </Button>
-            </>
-          ) : (
-            <Button full onClick={openHostedPage}>
-              <ExternalLink className="h-4 w-4" aria-hidden />
-              Continue to secure card page
-            </Button>
-          )}
-        </>
+        <Button full onClick={openHostedPage}>
+          <ExternalLink className="h-4 w-4" aria-hidden />
+          Continue to secure card page
+        </Button>
       )}
 
       {waiting && (

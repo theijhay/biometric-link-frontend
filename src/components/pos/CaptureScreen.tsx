@@ -1,63 +1,64 @@
 "use client";
 
-import { Camera, ImagePlus, Loader2, RefreshCw, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Camera, Loader2, RefreshCw, UserPlus, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useCamera } from "@/hooks/useCamera";
 import type { IdentifyFramesResponse, PosDeviceConfig } from "@/lib/types";
 import { formatNaira } from "./AmountScreen";
 
 /**
- * Customer-facing moment: capture the face, identify server-side. Raw frames
- * go to the API — the terminal never scores its own liveness.
+ * Customer-facing moment: capture the face, identify server-side. Camera
+ * only — raw frames go to the API, which scores liveness itself. There is
+ * deliberately no photo-upload path: a terminal that accepts uploaded
+ * pictures is a terminal that charges people who aren't there.
  */
 export function CaptureScreen({
   config,
   amountKobo,
   onIdentified,
+  onEnroll,
   onCancel,
 }: {
   config: PosDeviceConfig;
   amountKobo: number;
   onIdentified: (customer: IdentifyFramesResponse) => void;
+  /** No match → offer in-flow enrollment, reusing the captured frames. */
+  onEnroll: (frames: Blob[]) => void;
   onCancel: () => void;
 }) {
   const { videoRef, state, start, captureFrames } = useCamera();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [unmatchedFrames, setUnmatchedFrames] = useState<Blob[] | null>(null);
 
   useEffect(() => {
     start();
   }, [start]);
 
-  async function identify(frames: Blob[]) {
+  async function scan() {
     setBusy(true);
     setNotice(null);
+    setUnmatchedFrames(null);
     try {
+      const frames = await captureFrames(4, 350);
       const res = await api.identifyFrames(config, frames);
       if (res.match) {
         onIdentified(res);
       } else {
-        setNotice("Face not recognized. The customer may not be enrolled here — try again or take another payment method.");
+        setUnmatchedFrames(frames);
+        setNotice("Face not recognized — this customer isn't enrolled here yet.");
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 422) {
         setNotice("Couldn't confirm a live face — improve lighting and retry.");
+      } else if (err instanceof ApiError) {
+        setNotice(err.detail);
       } else {
-        setNotice(err instanceof ApiError ? err.detail : "Something went wrong. Try again.");
+        setNotice("Camera capture failed. Try again.");
       }
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function scan() {
-    try {
-      const frames = await captureFrames(4, 350);
-      await identify(frames);
-    } catch {
-      setNotice("Camera capture failed. Try again.");
     }
   }
 
@@ -100,13 +101,14 @@ export function CaptureScreen({
           )}
         </div>
       ) : (
-        <div className="rounded-2xl bg-white/5 px-4 py-5 text-center text-sm text-white/60">
-          Camera unavailable{state === "denied" ? " (permission denied)" : ""} — upload 3+ photos
-          of the customer instead.
+        <div className="rounded-2xl bg-danger-600/15 px-4 py-5 text-center text-sm text-red-200">
+          This terminal's camera is unavailable
+          {state === "denied" ? " (permission denied)" : ""}. Face payments require a live
+          camera — check the device settings.
           <button
             type="button"
             onClick={start}
-            className="mx-auto mt-3 flex items-center gap-1.5 text-brand-200 hover:underline"
+            className="mx-auto mt-3 flex items-center gap-1.5 text-white hover:underline"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             Retry camera
@@ -120,45 +122,27 @@ export function CaptureScreen({
         </p>
       )}
 
-      {!cameraBlocked ? (
+      {unmatchedFrames && (
         <button
           type="button"
-          onClick={scan}
-          disabled={state !== "active" || busy}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 text-[15px] font-semibold
-            transition-colors hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30"
+          onClick={() => onEnroll(unmatchedFrames)}
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-success-600 text-[15px] font-semibold transition-colors hover:bg-success-700"
         >
-          <Camera className="h-5 w-5" aria-hidden />
-          Scan customer's face
+          <UserPlus className="h-5 w-5" aria-hidden />
+          Enroll &amp; pay — first visit
         </button>
-      ) : (
-        <>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(e) => {
-              const files = e.target.files;
-              if (!files || files.length < 3) {
-                setNotice("Select at least 3 photos taken moments apart.");
-                return;
-              }
-              identify(Array.from(files));
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={busy}
-            className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 text-[15px] font-semibold transition-colors hover:bg-brand-500 disabled:bg-white/10 disabled:text-white/30"
-          >
-            <ImagePlus className="h-5 w-5" aria-hidden />
-            Upload photos
-          </button>
-        </>
       )}
+
+      <button
+        type="button"
+        onClick={scan}
+        disabled={cameraBlocked || state !== "active" || busy}
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 text-[15px] font-semibold
+          transition-colors hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30"
+      >
+        <Camera className="h-5 w-5" aria-hidden />
+        Scan customer's face
+      </button>
     </div>
   );
 }

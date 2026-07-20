@@ -18,18 +18,18 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 const steps = [
   {
     Icon: UserCheck,
-    title: "Enroll once",
-    body: "Verify your phone, complete a quick liveness check, and link your card on your bank's secure page. Under two minutes.",
+    title: "First visit — enroll & pay",
+    body: "No app, no sign-up in advance. A face scan and a phone code at the counter, then the customer pays that first bill on their own phone via the provider's secure page. That payment saves their card.",
   },
   {
     Icon: Camera,
-    title: "Look at the terminal",
-    body: "At any participating business, the counter device recognizes you instantly. No card, no phone, no OTP wait.",
+    title: "Every visit after — just look",
+    body: "The terminal recognizes the customer in seconds. No card, no cash, no phone, no OTP wait.",
   },
   {
     Icon: ShieldCheck,
     title: "Confirm and go",
-    body: "Approve the amount with your PIN. Funds settle directly with the business's bank — we never hold your money.",
+    body: "They approve the amount with their PIN. Funds settle directly with the business's bank — we never hold the money.",
   },
 ];
 
@@ -74,23 +74,23 @@ export default function LandingPage() {
               </h1>
               <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-white/70">
                 BiometricLink adds bank-grade facial authentication on top of the payment
-                infrastructure businesses already use. Enroll once — then check out anywhere on
-                the network without cards, cash, or OTP delays.
+                infrastructure businesses already use. Your customers enroll right at the counter
+                on their first purchase — every visit after is just a look and a PIN.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/enroll"
+                  href="/business"
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-[15px] font-semibold text-white shadow-pop transition-colors hover:bg-brand-500"
                 >
-                  Enroll now
-                  <ArrowRight className="h-4 w-4" aria-hidden />
+                  <Building2 className="h-4 w-4" aria-hidden />
+                  Onboard your business
                 </Link>
                 <Link
-                  href="/business"
+                  href="/#how-it-works"
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-white/10"
                 >
-                  <Building2 className="h-4 w-4" aria-hidden />
-                  For business
+                  See how it works
+                  <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               </div>
               <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-white/10 pt-6 text-center sm:max-w-md sm:text-left">
@@ -118,7 +118,7 @@ export default function LandingPage() {
         <section id="how-it-works" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
           <h2 className="text-center text-3xl font-semibold tracking-tight">How it works</h2>
           <p className="mx-auto mt-3 max-w-xl text-center text-muted">
-            Three steps between you and never reaching for your wallet again.
+            Three steps between your customers and the fastest checkout in town.
           </p>
           <div className="mt-10 grid gap-5 sm:grid-cols-3">
             {steps.map(({ Icon, title, body }, i) => (

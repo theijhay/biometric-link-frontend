@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import type { EnrollmentSession } from "./EnrollWizard";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// business handle ("coffee-mill") or canonical UUID — both are accepted
+const MERCHANT_REF_RE = /^[a-z0-9][a-z0-9-]{1,63}$/i;
 const PHONE_RE = /^\+?\d{7,15}$/;
 
 export function DetailsStep({ onDone }: { onDone: (s: EnrollmentSession) => void }) {
@@ -31,7 +32,8 @@ export function DetailsStep({ onDone }: { onDone: (s: EnrollmentSession) => void
     if (!/^\S+@\S+\.\S+$/.test(email)) next.email = "Enter a valid email address";
     if (!PHONE_RE.test(phone.replace(/[\s-]/g, "")))
       next.phone = "Enter a valid phone number, e.g. +2348012345678";
-    if (!UUID_RE.test(merchantId.trim())) next.merchantId = "Enter the business code you were given";
+    if (!MERCHANT_REF_RE.test(merchantId.trim()))
+      next.merchantId = "Enter the business handle you were given, e.g. coffee-mill";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -100,15 +102,16 @@ export function DetailsStep({ onDone }: { onDone: (s: EnrollmentSession) => void
         hint="We'll text a one-time code to this number."
       />
 
-      {merchantFromLink && UUID_RE.test(merchantFromLink) ? (
+      {merchantFromLink && MERCHANT_REF_RE.test(merchantFromLink) ? (
         <div className="flex items-center gap-2.5 rounded-xl bg-surface px-3.5 py-3 text-sm text-muted">
           <Store className="h-4 w-4 shrink-0 text-brand-600" aria-hidden />
           Enrolling through the business that shared this link.
         </div>
       ) : (
         <Field
-          label="Business code"
-          placeholder="e.g. 3f2a9c1e-…"
+          label="Business handle"
+          placeholder="e.g. coffee-mill"
+          autoCapitalize="none"
           value={merchantId}
           onChange={(e) => setMerchantId(e.target.value)}
           error={errors.merchantId}

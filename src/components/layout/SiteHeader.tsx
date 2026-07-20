@@ -26,15 +26,9 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
             </Link>
             <Link
               href="/business"
-              className="rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:text-ink"
-            >
-              For business
-            </Link>
-            <Link
-              href="/enroll"
               className="inline-flex h-10 items-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700"
             >
-              Enroll now
+              For business
             </Link>
           </nav>
         )}

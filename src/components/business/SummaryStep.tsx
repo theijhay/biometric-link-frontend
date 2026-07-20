@@ -1,7 +1,6 @@
 "use client";
 
-import { CheckCircle2, ExternalLink, PartyPopper } from "lucide-react";
-import { CopyField } from "@/components/ui/CopyField";
+import { CheckCircle2, PartyPopper } from "lucide-react";
 import type { MerchantAccount, RegisteredDevice } from "./BusinessWizard";
 
 export function SummaryStep({
@@ -13,16 +12,11 @@ export function SummaryStep({
   providerCode: string | null;
   devices: RegisteredDevice[];
 }) {
-  const enrollUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/enroll?merchant=${merchant.merchantId}`
-      : "";
-
   const checklist = [
     { label: "Business registered", detail: merchant.businessName },
     {
       label: "Payment provider connected",
-      detail: providerCode === "mock" ? "Sandbox" : (providerCode ?? "—"),
+      detail: providerCode ?? "—",
     },
     {
       label: `${devices.length} device${devices.length === 1 ? "" : "s"} registered`,
@@ -66,28 +60,20 @@ export function SummaryStep({
           >
             {typeof window !== "undefined" ? `${window.location.origin}/pos` : "/pos"}
           </a>{" "}
-          and enter your Business ID plus that device's ID and secret from the previous step.
-          The terminal is then ready to take face-first payments.
+          and enter that device's terminal code from the previous step — nothing else to type.
+          The terminal is then ready to take face-first payments: when a face isn't
+          recognized, it offers <strong>Enroll &amp; pay</strong> and the customer's first
+          purchase completes their enrollment.
         </p>
       </div>
 
-      <div className="space-y-3 rounded-2xl border border-brand-200 bg-brand-50 p-4">
-        <p className="text-sm font-semibold text-brand-800">Your customer enrollment link</p>
-        <p className="text-[13px] leading-relaxed text-brand-700">
-          Share this link (or print it as a QR code at your counter). Customers who enroll
-          through it are automatically connected to your business.
-        </p>
-        <CopyField label="Enrollment link" value={enrollUrl} />
-        <a
-          href={enrollUrl}
-          target="_blank"
-          rel="noopener"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:underline"
-        >
-          Open enrollment page
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-        </a>
-      </div>
+      <p className="text-center text-sm text-muted">
+        Later, manage terminals, keys, and payments in your{" "}
+        <a href="/business/dashboard" className="font-medium text-brand-600 hover:underline">
+          business dashboard
+        </a>{" "}
+        — sign in with the API key you just saved.
+      </p>
     </div>
   );
 }

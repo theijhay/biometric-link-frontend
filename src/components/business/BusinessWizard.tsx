@@ -14,6 +14,8 @@ const STEPS = ["Register", "API key", "Provider", "Devices", "Go live"];
 export interface MerchantAccount {
   merchantId: string;
   businessName: string;
+  /** Memorable public identifier, e.g. "coffee-mill". */
+  handle: string;
   apiKey: string;
 }
 
@@ -21,6 +23,8 @@ export interface RegisteredDevice {
   deviceId: string;
   label: string;
   secret: string;
+  /** Short single-use terminal activation code (15-min TTL). */
+  pairingCode: string;
 }
 
 /**

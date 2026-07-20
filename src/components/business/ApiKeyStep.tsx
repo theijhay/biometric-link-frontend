@@ -32,11 +32,15 @@ export function ApiKeyStep({
 
       <div className="flex items-start gap-2.5 rounded-xl border border-warn-700/20 bg-warn-50 px-3.5 py-3 text-sm text-warn-700">
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-        Your API key is shown <strong>only once</strong>. Store it in a password manager before
-        continuing — we keep only a hash and cannot recover it.
+        <p className="min-w-0">
+          Your API key is shown <strong>only once</strong>. Store it in a password manager
+          before continuing — if it's ever lost, you can recover access with your owner email,
+          which issues a new key.
+        </p>
       </div>
 
-      <CopyField label="Business ID" value={merchant.merchantId} />
+      <CopyField label="Business handle — your memorable ID" value={merchant.handle} />
+      <CopyField label="Business ID (for API use)" value={merchant.merchantId} />
       <CopyField label="API key" value={merchant.apiKey} />
 
       <label className="flex cursor-pointer items-start gap-2.5 text-sm text-ink">

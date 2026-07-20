@@ -8,8 +8,9 @@ import { CardLinkStep } from "./CardLinkStep";
 import { DetailsStep } from "./DetailsStep";
 import { DoneStep } from "./DoneStep";
 import { OtpStep } from "./OtpStep";
+import { PinStep } from "./PinStep";
 
-const STEPS = ["Details", "Verify", "Face scan", "Link card", "Done"];
+const STEPS = ["Details", "Verify", "Face scan", "PIN", "Link card", "Done"];
 
 export interface EnrollmentSession {
   sessionId: string;
@@ -54,15 +55,18 @@ export function EnrollWizard() {
           <CaptureStep sessionId={session.sessionId} onDone={() => setStep(3)} />
         )}
         {step === 3 && session && (
+          <PinStep sessionId={session.sessionId} onDone={() => setStep(4)} />
+        )}
+        {step === 4 && session && (
           <CardLinkStep
             sessionId={session.sessionId}
             onDone={(provider) => {
               setEnrolledProvider(provider);
-              setStep(4);
+              setStep(5);
             }}
           />
         )}
-        {step === 4 && <DoneStep provider={enrolledProvider} />}
+        {step === 5 && <DoneStep provider={enrolledProvider} />}
       </Card>
     </div>
   );

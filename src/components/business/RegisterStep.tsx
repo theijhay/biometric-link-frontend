@@ -10,24 +10,30 @@ import type { MerchantAccount } from "./BusinessWizard";
 
 export function RegisterStep({ onDone }: { onDone: (m: MerchantAccount) => void }) {
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | undefined>();
+  const [emailError, setEmailError] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!name.trim()) {
-      setFieldError("Enter your business name");
-      return;
-    }
-    setFieldError(undefined);
+    const nameOk = Boolean(name.trim());
+    const emailOk = /^\S+@\S+\.\S+$/.test(email);
+    setFieldError(nameOk ? undefined : "Enter your business name");
+    setEmailError(emailOk ? undefined : "Enter the owner's email address");
+    if (!nameOk || !emailOk) return;
     setLoading(true);
     try {
-      const res = await api.registerMerchant({ business_name: name.trim() });
+      const res = await api.registerMerchant({
+        business_name: name.trim(),
+        email: email.trim(),
+      });
       onDone({
         merchantId: res.merchant_id,
         businessName: res.business_name,
+        handle: res.handle,
         apiKey: res.api_key,
       });
     } catch (err) {
@@ -61,11 +67,29 @@ export function RegisterStep({ onDone }: { onDone: (m: MerchantAccount) => void 
         onChange={(e) => setName(e.target.value)}
         error={fieldError}
       />
+      <Field
+        label="Owner email"
+        type="email"
+        placeholder="owner@business.com"
+        autoComplete="email"
+        inputMode="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        error={emailError}
+        hint="Used to recover your account if you ever lose your API key."
+      />
 
       <Button type="submit" full loading={loading}>
         Create account
         <ArrowRight className="h-4 w-4" aria-hidden />
       </Button>
+
+      <p className="text-center text-sm text-muted">
+        Already registered?{" "}
+        <a href="/business/dashboard" className="font-medium text-brand-600 hover:underline">
+          Open your dashboard
+        </a>
+      </p>
     </form>
   );
 }
